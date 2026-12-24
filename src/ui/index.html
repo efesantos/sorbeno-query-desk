@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Sorbeno Query Desk - Governed Database-to-MCP and BI Workspace</title>
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-brand">
+        <div class="brand-row">
+          <span class="brand-mark" aria-hidden="true">M</span>
+          <div>
+            <h1 class="brand-title">Sorbeno Query Desk</h1>
+            <p class="brand-subtitle">Governed Database-to-MCP and Business Intelligence Workspace</p>
+          </div>
+        </div>
+        <div class="meta-pills" id="connection-meta" aria-live="polite"></div>
+      </div>
+
+      <div class="role-controls">
+        <div class="control-group">
+          <label for="role-select">Active Role</label>
+          <select id="role-select" name="role">
+            <option value="executive">Executive Viewer (read-only)</option>
+            <option value="analyst">Data Analyst (PII restricted)</option>
+            <option value="regional_manager">Regional Manager (RLS scoped)</option>
+            <option value="admin">Workspace Admin (approver)</option>
+          </select>
+        </div>
+        <div class="control-group" id="region-group">
+          <label for="region-select">Region Scope</label>
+          <select id="region-select" name="region">
+            <option value="1">Region 1: Lisbon Metro</option>
+            <option value="2">Region 2: Porto North</option>
+          </select>
+        </div>
+      </div>
+    </header>
+
+    <section class="governance-strip" aria-label="Active governance scope">
+      <div class="scope-line">
+        <span class="badge badge-accent" id="active-scope-badge">Loading scope...</span>
+        <span class="badge badge-neutral" id="byok-status-badge">BYOK: Disabled by default</span>
+      </div>
+      <p class="disclaimer-text" id="disclaimer-banner">
+        Informational analytics only. Sorbeno Query Desk dashboards and SQL analyst answers make no legal, tax, accounting, or statutory certification claims.
+      </p>
+    </section>
+
+    <nav class="tab-nav" aria-label="Workspace sections">
+      <div class="tablist" role="tablist" aria-label="Sorbeno Query Desk views">
+        <button type="button" class="tab-btn" role="tab" id="tab-bi" aria-selected="true" aria-controls="panel-bi" data-tab="bi">Executive BI</button>
+        <button type="button" class="tab-btn" role="tab" id="tab-mcp" aria-selected="false" aria-controls="panel-mcp" data-tab="mcp" tabindex="-1">Schema and MCP</button>
+        <button type="button" class="tab-btn" role="tab" id="tab-analyst" aria-selected="false" aria-controls="panel-analyst" data-tab="analyst" tabindex="-1">Cited SQL Analyst</button>
+        <button type="button" class="tab-btn" role="tab" id="tab-approvals" aria-selected="false" aria-controls="panel-approvals" data-tab="approvals" tabindex="-1">Approval Queue <span class="tab-count" id="pending-count-badge">0</span></button>
+        <button type="button" class="tab-btn" role="tab" id="tab-audit" aria-selected="false" aria-controls="panel-audit" data-tab="audit" tabindex="-1">Governance and Audit</button>
+      </div>
+    </nav>
+
+    <main class="main-content">
+      <div id="global-status" class="status-banner hidden" role="status" aria-live="polite"></div>
+
+      <!-- Tab 1: Executive BI -->
+      <section id="panel-bi" class="tab-panel" role="tabpanel" aria-labelledby="tab-bi">
+        <div class="panel-header">
+          <div>
+            <h2>Auto-Generated Executive BI</h2>
+            <p class="muted">Synthesized live from introspected tables, numeric metrics, date columns, and categories under active RBAC and RLS policies.</p>
+          </div>
+          <button type="button" class="btn btn-secondary" id="refresh-bi-btn">Refresh Dashboard</button>
+        </div>
+
+        <div class="kpi-grid" id="bi-kpi-grid" aria-label="Key performance indicators"></div>
+        <div class="chart-grid" id="bi-chart-grid" aria-label="Auto-generated charts"></div>
+
+        <article class="card">
+          <div class="card-header">
+            <h3>Entity Coverage and Column Governance</h3>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="bi-coverage-table">
+              <thead>
+                <tr>
+                  <th scope="col">Table</th>
+                  <th scope="col">Visible Rows</th>
+                  <th scope="col">Visible Columns</th>
+                  <th scope="col">Restricted Columns</th>
+                </tr>
+              </thead>
+              <tbody id="bi-coverage-body"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <!-- Tab 2: Schema and MCP Explorer -->
+      <section id="panel-mcp" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-mcp" hidden>
+        <div class="panel-header">
+          <div>
+            <h2>Schema Introspection and Governed MCP Explorer</h2>
+            <p class="muted">Inspect auto-discovered tables and foreign keys, then invoke live JSON-RPC 2.0 tools on <code>POST /mcp</code> under the active role.</p>
+          </div>
+        </div>
+
+        <div class="split-grid">
+          <article class="card">
+            <div class="card-header">
+              <h3>Introspected Schema</h3>
+              <span class="muted small" id="schema-rel-summary"></span>
+            </div>
+            <div id="schema-tables-list" class="schema-list"></div>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <h3>Governed MCP Tool Runner</h3>
+            </div>
+
+            <div class="chip-row" aria-label="Quick MCP presets">
+              <button type="button" class="chip" id="preset-mcp-read">Read properties (RLS)</button>
+              <button type="button" class="chip" id="preset-mcp-denied">Test denied column (tenants.contact_email)</button>
+              <button type="button" class="chip" id="preset-mcp-propose">Propose ticket update</button>
+              <button type="button" class="chip" id="preset-mcp-tools">List MCP tools</button>
+            </div>
+
+            <form id="mcp-runner-form" class="form-stack">
+              <div class="form-row">
+                <div class="field">
+                  <label for="mcp-tool-select">MCP Method or Tool</label>
+                  <select id="mcp-tool-select">
+                    <option value="query_table">tools/call: query_table</option>
+                    <option value="aggregate_table">tools/call: aggregate_table</option>
+                    <option value="schema_overview">tools/call: schema_overview</option>
+                    <option value="propose_mutation">tools/call: propose_mutation</option>
+                    <option value="list_approvals">tools/call: list_approvals</option>
+                    <option value="__tools_list">tools/list</option>
+                  </select>
+                </div>
+                <div class="field" id="mcp-table-field">
+                  <label for="mcp-table-select">Target Table</label>
+                  <select id="mcp-table-select"></select>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="mcp-args-input">Tool Arguments (JSON)</label>
+                <textarea id="mcp-args-input" rows="6" spellcheck="false"></textarea>
+              </div>
+
+              <div class="action-row">
+                <button type="submit" class="btn btn-primary" id="mcp-run-btn">Invoke POST /mcp</button>
+              </div>
+            </form>
+
+            <div id="mcp-alert" class="inline-alert hidden" role="alert"></div>
+
+            <div class="code-grid">
+              <div>
+                <h4 class="code-label">JSON-RPC Request</h4>
+                <pre class="code-block" id="mcp-request-view">No request sent yet.</pre>
+              </div>
+              <div>
+                <h4 class="code-label">JSON-RPC Response</h4>
+                <pre class="code-block" id="mcp-response-view">No response yet.</pre>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Tab 3: Cited Natural-Language SQL Analyst -->
+      <section id="panel-analyst" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-analyst" hidden>
+        <div class="panel-header">
+          <div>
+            <h2>Cited Natural-Language SQL Analyst</h2>
+            <p class="muted">Deterministic local translation with zero API spend. Every query requires a dry-run preview before execution and cites exact tables, columns, and policy filters.</p>
+          </div>
+        </div>
+
+        <article class="card">
+          <div class="mode-toggle" role="group" aria-label="Analyst input mode">
+            <button type="button" class="btn btn-toggle active" id="mode-nl-btn" aria-pressed="true">Natural Language</button>
+            <button type="button" class="btn btn-toggle" id="mode-sql-btn" aria-pressed="false">Custom Read-Only SQL</button>
+          </div>
+
+          <div class="chip-row" aria-label="Sample analyst prompts">
+            <button type="button" class="chip analyst-sample" data-mode="natural_language" data-text="total monthly rent by asset class">Total monthly rent by asset class</button>
+            <button type="button" class="chip analyst-sample" data-mode="natural_language" data-text="open maintenance tickets by priority">Open maintenance tickets by priority</button>
+            <button type="button" class="chip analyst-sample" data-mode="natural_language" data-text="monthly rent invoice revenue trend">Monthly rent invoice revenue trend</button>
+            <button type="button" class="chip analyst-sample" data-mode="natural_language" data-text="list properties">List properties (RLS check)</button>
+            <button type="button" class="chip analyst-sample" data-mode="custom_sql" data-text="DROP TABLE properties">Test guardrail: DROP TABLE</button>
+          </div>
+
+          <form id="analyst-form" class="form-stack">
+            <div class="field">
+              <label for="analyst-input" id="analyst-input-label">Natural-Language Question</label>
+              <textarea id="analyst-input" rows="3" placeholder="Ask a question about the introspected database, e.g. total monthly rent by asset class">total monthly rent by asset class</textarea>
+            </div>
+
+            <div class="action-row">
+              <button type="submit" class="btn btn-secondary" id="analyst-preview-btn">1. Dry-Run Preview</button>
+              <button type="button" class="btn btn-primary" id="analyst-execute-btn" disabled>2. Execute Read-Only Query</button>
+              <span class="muted small" id="analyst-gate-hint">Run Dry-Run Preview to unlock execution.</span>
+            </div>
+          </form>
+
+          <div id="analyst-error" class="inline-alert alert-error hidden" role="alert"></div>
+          <div id="analyst-stale-notice" class="inline-alert alert-warn hidden" role="status" aria-live="polite">
+            Input or active role changed. Run Dry-Run Preview again before executing.
+          </div>
+        </article>
+
+        <article class="card hidden" id="analyst-preview-card">
+          <div class="card-header">
+            <h3>Dry-Run Query Preview and Guardrails</h3>
+            <span class="badge badge-accent" id="analyst-engine-badge"></span>
+          </div>
+          <div class="guardrail-pills" id="analyst-guardrail-pills"></div>
+          <div class="code-grid">
+            <div>
+              <h4 class="code-label">Parameterised Read-Only SQL</h4>
+              <pre class="code-block" id="analyst-sql-view"></pre>
+            </div>
+            <div>
+              <h4 class="code-label">EXPLAIN QUERY PLAN</h4>
+              <pre class="code-block" id="analyst-explain-view"></pre>
+            </div>
+          </div>
+          <div class="citations-box" id="analyst-citations-box"></div>
+        </article>
+
+        <article class="card hidden" id="analyst-results-card">
+          <div class="card-header">
+            <h3>Governed Query Results</h3>
+            <span class="muted small" id="analyst-results-meta"></span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="analyst-results-table">
+              <thead id="analyst-results-head"></thead>
+              <tbody id="analyst-results-body"></tbody>
+            </table>
+          </div>
+          <p class="muted small hidden" id="analyst-empty-rows">Query executed safely and returned 0 rows under active filters and RLS scope.</p>
+        </article>
+      </section>
+
+      <!-- Tab 4: Human Approval Queue -->
+      <section id="panel-approvals" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-approvals" hidden>
+        <div class="panel-header">
+          <div>
+            <h2>Human Mutation Approval Queue</h2>
+            <p class="muted">Direct database writes are disabled by default. Every mutation is queued with a dry-run preview and SHA-256 hash, approved only by an Admin, and strictly single-use.</p>
+          </div>
+          <button type="button" class="btn btn-secondary" id="refresh-approvals-btn">Refresh Queue</button>
+        </div>
+
+        <div id="approvals-alert" class="inline-alert hidden" role="alert"></div>
+        <div id="approvals-summary-card" class="card hidden"></div>
+        <div id="approvals-list" class="approval-stack"></div>
+      </section>
+
+      <!-- Tab 5: Governance and Audit -->
+      <section id="panel-audit" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-audit" hidden>
+        <div class="panel-header">
+          <div>
+            <h2>Governance Policy Matrix and Audit Log</h2>
+            <p class="muted">Server-enforced RBAC, column masking, relational RLS, and append-only audit trail.</p>
+          </div>
+          <button type="button" class="btn btn-secondary" id="refresh-audit-btn">Refresh Audit</button>
+        </div>
+
+        <article class="card">
+          <div class="card-header">
+            <h3>Workspace Role Policy Matrix</h3>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Role</th>
+                  <th scope="col">Read and Column Scope</th>
+                  <th scope="col">Mutation Proposals</th>
+                  <th scope="col">Human Approval</th>
+                  <th scope="col">Audit Access</th>
+                </tr>
+              </thead>
+              <tbody id="policy-matrix-body"></tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <h3>Recent Audit Events</h3>
+            <div class="chip-row" role="group" aria-label="Filter audit events by outcome">
+              <button type="button" class="chip audit-filter active" data-outcome="all">All</button>
+              <button type="button" class="chip audit-filter" data-outcome="allowed">Allowed</button>
+              <button type="button" class="chip audit-filter" data-outcome="denied">Denied</button>
+            </div>
+          </div>
+          <div id="audit-restricted-banner" class="inline-alert alert-warn hidden" role="status"></div>
+          <div class="table-wrap">
+            <table class="data-table" id="audit-table">
+              <thead>
+                <tr>
+                  <th scope="col">Timestamp</th>
+                  <th scope="col">Role</th>
+                  <th scope="col">Action</th>
+                  <th scope="col">Target</th>
+                  <th scope="col">Outcome</th>
+                  <th scope="col">Detail</th>
+                </tr>
+              </thead>
+              <tbody id="audit-body"></tbody>
+            </table>
+          </div>
+          <p class="muted small hidden" id="audit-empty-state">No audit events recorded for this filter.</p>
+        </article>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>Sorbeno Query Desk by Sorbeno</span>
+      <span>Contact: info@getsorbeno.com</span>
+      <span>Loopback-only self-hosted workspace</span>
+    </footer>
+  </div>
+
+  <script type="module" src="/assets/app.js"></script>
+</body>
+</html>

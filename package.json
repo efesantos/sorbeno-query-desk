@@ -1,0 +1,26 @@
+{
+  "name": "sorbeno-query-desk",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Self-hosted, local-only database-to-MCP and business intelligence workspace by Sorbeno.",
+  "author": "Sorbeno Team <info@getsorbeno.com>",
+  "license": "MIT",
+  "type": "module",
+  "main": "dist/src/index.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.ui.json && node scripts/copy-ui-assets.mjs",
+    "start": "node --no-warnings --env-file-if-exists=.env dist/src/index.js",
+    "mcp:stdio": "node --no-warnings --env-file-if-exists=.env dist/src/mcp/stdio.js",
+    "test:unit": "node --no-warnings --test dist/tests/unit/*.test.js",
+    "test:e2e": "node --no-warnings tests/e2e/query-desk.e2e.mjs",
+    "test": "npm run build && npm run test:unit && npm run test:e2e"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "playwright-core": "^1.52.0",
+    "typescript": "^5.8.2"
+  }
+}

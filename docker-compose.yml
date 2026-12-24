@@ -1,0 +1,32 @@
+services:
+  query-desk:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: query-desk-local
+    restart: unless-stopped
+    ports:
+      # Bound strictly to host loopback so the workspace is never exposed publicly.
+      - "127.0.0.1:3410:3410"
+    environment:
+      QUERY_DESK_HOST: "0.0.0.0"
+      QUERY_DESK_PORT: "3410"
+      QUERY_DESK_ALLOW_CONTAINER_BIND: "true"
+      QUERY_DESK_DB_DIALECT: "sqlite"
+      QUERY_DESK_SQLITE_PATH: "/app/data/demo-portfolio.sqlite"
+      QUERY_DESK_STATE_DB_PATH: "/app/data/query-desk-state.sqlite"
+      QUERY_DESK_BYOK_ENABLED: "false"
+      # Lets the browser pick any role, including admin. Set to "false" for a fixed read-only web role.
+      QUERY_DESK_ALLOW_HEADER_ROLE_SWITCH: "true"
+      QUERY_DESK_MCP_ROLE: "analyst"
+      QUERY_DESK_MCP_REGION: "1"
+    volumes:
+      # Named volume: a bind mount would be created as root and be unwritable for the node user on Linux.
+      - query-desk-data:/app/data
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+volumes:
+  query-desk-data:
