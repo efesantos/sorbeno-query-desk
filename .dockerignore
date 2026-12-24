@@ -6,4 +6,5 @@ data
 tmp
 docs
 node_modules
-tests
+tests/*
+!tests/unit
